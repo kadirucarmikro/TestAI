@@ -2,6 +2,31 @@
 
 Bu kılavuz, TestAI'yi sisteminize kurmak için gereken tüm adımları içerir.
 
+## 🔄 Kurulum Akışı
+
+```mermaid
+flowchart TD
+    A[Kurulum Başla] --> B{.NET 8 SDK<br/>Yüklü mü?}
+    B -->|Hayır| C[.NET 8 SDK Kur]
+    B -->|Evet| D[Projeyi İndir]
+    C --> D
+    D --> E[Projeyi Derle]
+    E --> F{Groq API Key<br/>Var mı?}
+    F -->|Hayır| G[Groq Console'dan Key Al]
+    F -->|Evet| H[API Key Ayarla]
+    G --> H
+    H --> I[Kurulumu Test Et]
+    I --> J{Kurulum<br/>Başarılı mı?}
+    J -->|Hayır| K[Sorun Giderme]
+    J -->|Evet| L[Kullanıma Hazır!]
+    K --> I
+    
+    style A fill:#e1f5ff
+    style E fill:#fff4e1
+    style H fill:#f3e5f5
+    style L fill:#e8f5e9
+```
+
 ## 📋 Gereksinimler
 
 ### Sistem Gereksinimleri
@@ -218,6 +243,30 @@ git pull
 dotnet restore
 dotnet build
 ```
+
+## 🚀 Yeni Özellikler
+
+Son güncellemelerle eklenen özellikler:
+
+- ⚡ **Paralel Çalıştırma**: Testleri paralel çalıştırarak zamandan tasarruf edin
+  ```bash
+  dotnet run -- run-all --parallel
+  ```
+
+- 📝 **Test Şablonları**: Hazır şablonlardan hızlıca senaryo oluşturun
+  ```bash
+  dotnet run -- template list
+  ```
+
+- 📚 **Versiyonlama**: Senaryo değişikliklerini takip edin
+  ```bash
+  dotnet run -- version list --id <scenario-id>
+  ```
+
+- 📊 **Coverage Raporları**: Test kapsamınızı analiz edin
+  ```bash
+  dotnet run -- coverage
+  ```
 
 ## 📞 Yardım
 

@@ -9,7 +9,7 @@ public class GroqAIService : IAIService
     private readonly HttpClient _httpClient;
     private readonly ILogger<GroqAIService> _logger;
     private const string GroqApiBaseUrl = "https://api.groq.com/openai/v1";
-    private const string DefaultModel = "llama-3.1-70b-versatile";
+    private const string DefaultModel = "llama-3.1-8b-instant"; // Updated to a more reliable model
     private readonly string _apiKey;
 
     public GroqAIService(string apiKey, ILogger<GroqAIService> logger, HttpClient? httpClient = null)
@@ -17,8 +17,10 @@ public class GroqAIService : IAIService
         _apiKey = apiKey;
         _logger = logger;
         _httpClient = httpClient ?? new HttpClient();
-        _httpClient.BaseAddress = new Uri(GroqApiBaseUrl);
+        // Ensure BaseAddress ends with / for proper URL combination
+        _httpClient.BaseAddress = new Uri(GroqApiBaseUrl.TrimEnd('/') + "/");
         _httpClient.DefaultRequestHeaders.Add("Authorization", $"Bearer {apiKey}");
+        // PostAsJsonAsync automatically adds Content-Type, so we don't need to add it manually
     }
 
     public async Task<string> GenerateTestCodeAsync(string prompt, CancellationToken cancellationToken = default)
@@ -39,8 +41,16 @@ public class GroqAIService : IAIService
                 max_tokens = 4000
             };
 
-            var response = await _httpClient.PostAsJsonAsync("/chat/completions", requestBody, cancellationToken);
-            response.EnsureSuccessStatusCode();
+            var response = await _httpClient.PostAsJsonAsync("chat/completions", requestBody, cancellationToken);
+            
+            if (!response.IsSuccessStatusCode)
+            {
+                var errorContent = await response.Content.ReadAsStringAsync(cancellationToken);
+                _logger.LogError("Groq API error: Status {StatusCode}, Response: {ErrorContent}", 
+                    response.StatusCode, errorContent);
+                throw new HttpRequestException(
+                    $"Groq API returned {response.StatusCode}: {errorContent}");
+            }
 
             var result = await response.Content.ReadFromJsonAsync<GroqChatCompletionResponse>(cancellationToken: cancellationToken);
             
@@ -87,8 +97,16 @@ Test Results:
                 max_tokens = 2000
             };
 
-            var response = await _httpClient.PostAsJsonAsync("/chat/completions", requestBody, cancellationToken);
-            response.EnsureSuccessStatusCode();
+            var response = await _httpClient.PostAsJsonAsync("chat/completions", requestBody, cancellationToken);
+            
+            if (!response.IsSuccessStatusCode)
+            {
+                var errorContent = await response.Content.ReadAsStringAsync(cancellationToken);
+                _logger.LogError("Groq API error: Status {StatusCode}, Response: {ErrorContent}", 
+                    response.StatusCode, errorContent);
+                throw new HttpRequestException(
+                    $"Groq API returned {response.StatusCode}: {errorContent}");
+            }
 
             var result = await response.Content.ReadFromJsonAsync<GroqChatCompletionResponse>(cancellationToken: cancellationToken);
             
@@ -134,8 +152,16 @@ Provide the updated test code that incorporates the changes while maintaining co
                 max_tokens = 4000
             };
 
-            var response = await _httpClient.PostAsJsonAsync("/chat/completions", requestBody, cancellationToken);
-            response.EnsureSuccessStatusCode();
+            var response = await _httpClient.PostAsJsonAsync("chat/completions", requestBody, cancellationToken);
+            
+            if (!response.IsSuccessStatusCode)
+            {
+                var errorContent = await response.Content.ReadAsStringAsync(cancellationToken);
+                _logger.LogError("Groq API error: Status {StatusCode}, Response: {ErrorContent}", 
+                    response.StatusCode, errorContent);
+                throw new HttpRequestException(
+                    $"Groq API returned {response.StatusCode}: {errorContent}");
+            }
 
             var result = await response.Content.ReadFromJsonAsync<GroqChatCompletionResponse>(cancellationToken: cancellationToken);
             

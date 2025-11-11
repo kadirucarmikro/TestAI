@@ -2,6 +2,26 @@
 
 TestAI'yi gerçek dünya senaryolarında nasıl kullanacağınıza dair pratik örnekler.
 
+## 🔄 Genel Kullanım Akışı
+
+```mermaid
+flowchart TD
+    Start([Başla]) --> Create[Test Senaryosu Oluştur]
+    Create --> Save[Senaryoyu Kaydet]
+    Save --> Run[Testi Çalıştır]
+    Run --> Result{Başarılı mı?}
+    Result -->|Evet| Analyze[Sonuçları Analiz Et]
+    Result -->|Hayır| Update[Senaryoyu Güncelle]
+    Update --> Run
+    Analyze --> Report[Rapor Oluştur]
+    Report --> End([Bitiş])
+    
+    style Create fill:#e1f5ff
+    style Run fill:#e8f5e9
+    style Analyze fill:#fff4e1
+    style Report fill:#f3e5f5
+```
+
 ## 📚 İçindekiler
 
 1. [Temel Örnekler](#temel-örnekler)
@@ -184,7 +204,53 @@ dotnet run -- generate \
 
 ## 🚀 Gelişmiş Senaryolar
 
-### Örnek 9: Batch Test Execution
+### Örnek 9: Paralel Test Çalıştırma
+
+Çok sayıda testi paralel çalıştırarak zamandan tasarruf edin:
+
+**Paralel vs Sıralı Karşılaştırma:**
+
+```mermaid
+graph LR
+    subgraph Sequential["Sıralı Çalıştırma"]
+        S1[Test 1<br/>500ms] --> S2[Test 2<br/>500ms]
+        S2 --> S3[Test 3<br/>500ms]
+        S3 --> S4[Test 4<br/>500ms]
+        S4 --> S5[Test 5<br/>500ms]
+        S5 --> ST[Toplam: 2500ms]
+    end
+    
+    subgraph Parallel["Paralel Çalıştırma"]
+        P1[Test 1<br/>500ms]
+        P2[Test 2<br/>500ms]
+        P3[Test 3<br/>500ms]
+        P4[Test 4<br/>500ms]
+        P5[Test 5<br/>500ms]
+        P1 & P2 & P3 & P4 & P5 --> PT[Toplam: 500ms]
+    end
+    
+    style Sequential fill:#ffebee
+    style Parallel fill:#e8f5e9
+    style ST fill:#ffcdd2
+    style PT fill:#c8e6c9
+```
+
+```bash
+# Tüm senaryoları paralel çalıştır
+dotnet run -- run-all --parallel
+
+# Belirli senaryoları paralel çalıştır
+dotnet run -- run-batch --ids "id1,id2,id3" --parallel
+
+# Suite'i paralel çalıştır
+dotnet run -- suite run --name "UserAPISuite" --parallel
+```
+
+**Performans İyileştirmesi:**
+- 10 senaryo: ~5 saniye (sıralı) → ~1 saniye (paralel)
+- 50 senaryo: ~25 saniye (sıralı) → ~5 saniye (paralel)
+
+### Örnek 10: Batch Test Execution
 
 Birden fazla endpoint'i sırayla test etme.
 
@@ -219,7 +285,29 @@ for endpoint in "${endpoints[@]}"; do
 done
 ```
 
-### Örnek 10: Farklı Framework'lerle Karşılaştırma
+### Örnek 11: Şablon Kullanımı
+
+Hazır şablonlardan hızlıca senaryo oluşturma:
+
+```bash
+# Mevcut şablonları listele
+dotnet run -- template list
+
+# REST GET şablonundan senaryo oluştur
+dotnet run -- template generate \
+  --template REST_GET \
+  --name "GetUsersTest" \
+  --endpoint "https://api.example.com/users"
+
+# REST POST şablonundan senaryo oluştur
+dotnet run -- template generate \
+  --template REST_POST \
+  --name "CreateUserTest" \
+  --endpoint "https://api.example.com/users" \
+  --body '{"name":"John","email":"john@example.com"}'
+```
+
+### Örnek 12: Farklı Framework'lerle Karşılaştırma
 
 Aynı endpoint için farklı framework'lerle test oluşturma.
 
@@ -243,7 +331,7 @@ dotnet run -- generate \
   --framework MSTest
 ```
 
-### Örnek 11: Test Senaryosunu Güncelleme
+### Örnek 13: Test Senaryosunu Güncelleme ve Versiyonlama
 
 Mevcut bir test senaryosunu iyileştirme.
 
@@ -266,7 +354,26 @@ dotnet run -- update \
 
 ## 🔗 Entegrasyon Örnekleri
 
-### Örnek 12: CI/CD Pipeline Entegrasyonu
+### Örnek 14: Coverage Raporu Oluşturma
+
+Test kapsamınızı analiz edin:
+
+```bash
+# Coverage raporu oluştur
+dotnet run -- coverage --output coverage.txt
+
+# Raporu görüntüle
+cat coverage.txt
+
+# Rapor içeriği:
+# - Toplam senaryo sayısı
+# - Test edilen/edilmeyen senaryolar
+# - Coverage yüzdesi
+# - Başarı oranı
+# - Framework ve API türü dağılımları
+```
+
+### Örnek 15: CI/CD Pipeline Entegrasyonu
 
 GitHub Actions örneği:
 
@@ -351,7 +458,7 @@ echo "All tests completed!"
 
 ## 📊 Gerçek Dünya Senaryoları
 
-### Örnek 15: Microservices Testi
+### Örnek 17: Microservices Testi
 
 Farklı servisler için testler:
 
@@ -375,7 +482,7 @@ dotnet run -- generate \
   --framework xUnit
 ```
 
-### Örnek 16: API Versioning Testi
+### Örnek 18: API Versioning Testi
 
 Farklı API versiyonları için testler:
 
@@ -398,16 +505,48 @@ dotnet run -- execute \
    --name "GetUserById_ValidId_ReturnsUser"
    ```
 
-2. **Endpoint Validation**: Endpoint'leri önce manuel test edin
+2. **Paralel Çalıştırma**: Çok sayıda test için `--parallel` flag'ini kullanın
+   ```bash
+   dotnet run -- run-all --parallel
+   ```
+
+3. **Test Suite'ler**: İlgili testleri gruplayın ve toplu çalıştırın
+   ```bash
+   dotnet run -- suite create --name "UserAPISuite"
+   dotnet run -- suite run --name "UserAPISuite" --parallel
+   ```
+
+4. **Environment Variables**: Farklı ortamlar için değişkenler kullanın
+   ```bash
+   dotnet run -- env set --name API_BASE_URL --value "https://api.example.com"
+   dotnet run -- generate --name "Test" --endpoint "${API_BASE_URL}/users"
+   ```
+
+5. **Şablonlar**: Hızlı başlangıç için hazır şablonları kullanın
+   ```bash
+   dotnet run -- template list
+   dotnet run -- template generate --template REST_GET --name "Test" --endpoint "https://api.example.com/users"
+   ```
+
+6. **Versiyonlama**: Önemli değişikliklerde versiyonları takip edin
+   ```bash
+   dotnet run -- version list --id <scenario-id>
+   dotnet run -- version restore --id <scenario-id> --version 1
+   ```
+
+7. **Coverage Raporları**: Düzenli olarak test kapsamınızı kontrol edin
+   ```bash
+   dotnet run -- coverage
+   ```
+
+8. **Endpoint Validation**: Endpoint'leri önce manuel test edin
    ```bash
    curl https://api.example.com/users
    ```
 
-3. **Error Scenarios**: Sadece başarılı senaryoları değil, hata senaryolarını da test edin
+9. **Error Scenarios**: Sadece başarılı senaryoları değil, hata senaryolarını da test edin
 
-4. **Performance Testing**: Execution time'ları takip edin
-
-5. **Documentation**: Test senaryolarını dokümante edin
+10. **Performance Testing**: Execution time'ları takip edin ve paralel çalıştırma ile optimize edin
 
 ## 📚 İlgili Dokümantasyon
 

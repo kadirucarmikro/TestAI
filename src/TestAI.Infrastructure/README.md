@@ -1,55 +1,133 @@
 # TestAI.Infrastructure
 
-Infrastructure katmanı, harici servislerin ve teknik detayların implementasyonlarını içerir. Veritabanı, API client'ları, dosya sistemleri gibi dış bağımlılıklar burada bulunur.
+Infrastructure katmanı - Harici servisler ve teknik detaylar.
 
-## 🎯 Amaç
+## 🎯 Bu Katman Ne İşe Yarar?
 
-Infrastructure katmanı şunları içerir:
-- **Repository Implementations**: Veri erişim katmanı implementasyonları
-- **External Services**: Harici API client'ları ve servisler
-- **Data Access**: Entity Framework, Dapper vb. implementasyonları
-- **Configuration**: Harici servis yapılandırmaları
-- **Caching**: Cache implementasyonları
-- **Logging**: Logging implementasyonları
-
-## 📋 Prensipler
-
-1. **Interface Implementasyonu**: Application katmanında tanımlanan interface'leri implement eder
-2. **Teknik Detaylar**: Tüm teknik detaylar burada bulunur
-3. **Harici Bağımlılıklar**: NuGet paketleri ve harici servisler burada kullanılır
+Bu katman, harici servislerin implementasyonlarını içerir. AI servisleri, HTTP client'ları, dosya sistemi işlemleri gibi teknik detaylar burada bulunur.
 
 ## 📁 Klasör Yapısı
 
 ```
 TestAI.Infrastructure/
-├── Repositories/      # Repository implementasyonları
-├── Services/          # Harici servis implementasyonları
-├── Data/              # DbContext ve veritabanı yapılandırmaları
-├── Configurations/    # Harici servis yapılandırmaları
-├── Clients/           # API client'ları
-└── Extensions/        # Extension metodlar
+├── Services/              # Harici servisler
+│   └── GroqAIService.cs   # Groq AI entegrasyonu
+├── Executors/             # Test executor'ları
+│   ├── RestApiTestExecutor.cs    # REST API test executor
+│   └── SoapApiTestExecutor.cs    # SOAP API test executor
+├── Storage/               # Veri saklama
+│   ├── TestScenarioRepository.cs
+│   ├── TestSuiteRepository.cs
+│   └── TestScenarioVersionRepository.cs
+├── Reports/               # Rapor oluşturucular
+│   ├── HtmlReportGenerator.cs
+│   └── CoverageReportGenerator.cs
+├── Templates/             # Şablon yönetimi
+│   └── TestTemplateRepository.cs
+├── Helpers/               # Yardımcı sınıflar
+│   └── EnvironmentVariableResolver.cs
+└── Generators/            # Kod üreticiler
+    └── TestFrameworkGenerator.cs
 ```
+
+## 🔑 Önemli Sınıflar
+
+### GroqAIService
+
+Groq AI API'sini kullanarak test kodu üretir ve analiz yapar.
+
+**Metodlar**:
+- `GenerateTestCodeAsync()`: Test kodu üretir
+- `UpdateTestCodeAsync()`: Test kodunu günceller
+- `AnalyzeTestResultsAsync()`: Test sonuçlarını analiz eder
+
+### RestApiTestExecutor
+
+REST API'leri test eder.
+
+**Özellikler**:
+- HTTP metodları desteği (GET, POST, PUT, DELETE, PATCH)
+- Header yönetimi
+- Request body desteği
+- Environment variable çözümleme
+
+### SoapApiTestExecutor
+
+SOAP/ASMX web servislerini test eder.
+
+**Özellikler**:
+- SOAP envelope oluşturma
+- XML request/response işleme
+- Environment variable çözümleme
+
+### TestScenarioRepository
+
+Test senaryolarını JSON dosyasında saklar.
+
+**Lokasyon**: `~/.testai/scenarios.json`
+
+**Metodlar**:
+- `GetAllAsync()`: Tüm senaryoları getirir
+- `GetByIdAsync()`: ID'ye göre senaryo getirir
+- `SaveAsync()`: Senaryoyu kaydeder
+- `DeleteAsync()`: Senaryoyu siler
+- `SaveTestResultAsync()`: Test sonucunu kaydeder
+
+## 📋 Prensipler
+
+1. **Interface Implementasyonu**: Application katmanındaki interface'leri implement eder
+2. **Teknik Detaylar**: Tüm teknik detaylar burada bulunur
+3. **Harici Bağımlılıklar**: NuGet paketleri burada kullanılır
 
 ## 🔗 Bağımlılıklar
 
-- **TestAI.Domain**: Domain entity'leri ve interface'leri
-- **TestAI.Application**: Application interface'leri
+- **TestAI.Domain**: Entity'ler ve interface'ler
+- **Microsoft.Extensions.Http**: HTTP client için
+- **System.Text.Json**: JSON işleme için
 
-## 📦 NuGet Paketleri
+## 💡 Kullanım Örneği
 
-- **Betalgo.OpenAI** (v8.7.2): OpenAI API entegrasyonu için
+```csharp
+// AI servisi kullanımı
+var aiService = new GroqAIService(apiKey, logger);
+var testCode = await aiService.GenerateTestCodeAsync(prompt);
+
+// Test executor kullanımı
+var executor = new RestApiTestExecutor(httpClient, logger);
+var result = await executor.ExecuteAsync(scenario);
+
+// Repository kullanımı
+var repository = new TestScenarioRepository();
+var scenarios = await repository.GetAllAsync();
+```
+
+## 🔧 Yeni Servis Ekleme
+
+1. Domain katmanında interface tanımlayın
+2. Infrastructure katmanında implement edin
+3. `DependencyInjection.cs` dosyasına ekleyin
 
 ## 📝 Notlar
 
 - Tüm harici bağımlılıklar bu katmanda bulunmalıdır
 - Application katmanındaki interface'leri implement eder
-- Dependency Injection container'ı burada yapılandırılır
-- Veritabanı migration'ları bu katmanda bulunur
+- Dependency Injection burada yapılandırılır
+- Veri saklama JSON dosyaları ile yapılır (`~/.testai/`)
 
-## 🔧 Önerilen Paketler
+## 🗂️ Veri Saklama
 
-- **Entity Framework Core**: ORM için
-- **Dapper**: Performanslı veri erişimi için
-- **Serilog**: Logging için
-- **Polly**: Resilience ve retry politikaları için
+Tüm veriler kullanıcının home dizininde saklanır:
 
+```
+~/.testai/
+├── scenarios.json         # Test senaryoları
+├── results.json          # Test sonuçları
+├── suites.json           # Test suite'leri
+└── versions.json         # Senaryo versiyonları
+```
+
+## 📚 Daha Fazla Bilgi
+
+- [Ana README](../../README.md)
+- [Domain Katmanı](../TestAI.Domain/README.md)
+- [Application Katmanı](../TestAI.Application/README.md)

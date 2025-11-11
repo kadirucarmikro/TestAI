@@ -4,6 +4,7 @@ using System.Text;
 using Microsoft.Extensions.Logging;
 using TestAI.Domain.Entities;
 using TestAI.Domain.Interfaces;
+using TestAI.Infrastructure.Helpers;
 using TestResult = TestAI.Domain.Entities.TestResult;
 
 namespace TestAI.Infrastructure.Executors;
@@ -31,9 +32,35 @@ public class RestApiTestExecutor : ITestExecutor
 
         try
         {
-            _logger.LogInformation("Executing REST API test for endpoint: {Endpoint}", scenario.ApiEndpoint);
+            // Resolve environment variables in endpoint
+            var resolvedEndpoint = EnvironmentVariableResolver.Resolve(scenario.ApiEndpoint);
+            var resolvedScenario = scenario;
+            if (resolvedEndpoint != scenario.ApiEndpoint)
+            {
+                resolvedScenario = new TestScenario
+                {
+                    Id = scenario.Id,
+                    Name = scenario.Name,
+                    Description = scenario.Description,
+                    TestCode = scenario.TestCode,
+                    Framework = scenario.Framework,
+                    ApiType = scenario.ApiType,
+                    ApiEndpoint = resolvedEndpoint,
+                    HttpMethod = scenario.HttpMethod,
+                    RequestBody = EnvironmentVariableResolver.Resolve(scenario.RequestBody ?? string.Empty),
+                    Headers = scenario.Headers?.ToDictionary(
+                        h => EnvironmentVariableResolver.Resolve(h.Key),
+                        h => EnvironmentVariableResolver.Resolve(h.Value)),
+                    CreatedAt = scenario.CreatedAt,
+                    UpdatedAt = scenario.UpdatedAt,
+                    ClassName = scenario.ClassName,
+                    MethodName = scenario.MethodName
+                };
+            }
 
-            var request = CreateHttpRequest(scenario);
+            _logger.LogInformation("Executing REST API test for endpoint: {Endpoint}", resolvedScenario.ApiEndpoint);
+
+            var request = CreateHttpRequest(resolvedScenario);
             
             var response = await _httpClient.SendAsync(request, cancellationToken);
             stopwatch.Stop();

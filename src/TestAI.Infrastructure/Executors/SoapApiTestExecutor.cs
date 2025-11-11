@@ -6,6 +6,7 @@ using System.Xml;
 using Microsoft.Extensions.Logging;
 using TestAI.Domain.Entities;
 using TestAI.Domain.Interfaces;
+using TestAI.Infrastructure.Helpers;
 using TestResult = TestAI.Domain.Entities.TestResult;
 
 namespace TestAI.Infrastructure.Executors;
@@ -31,9 +32,35 @@ public class SoapApiTestExecutor : ITestExecutor
 
         try
         {
-            _logger.LogInformation("Executing SOAP API test for endpoint: {Endpoint}", scenario.ApiEndpoint);
+            // Resolve environment variables
+            var resolvedEndpoint = EnvironmentVariableResolver.Resolve(scenario.ApiEndpoint);
+            var resolvedRequestBody = EnvironmentVariableResolver.Resolve(scenario.RequestBody ?? string.Empty);
+            
+            var resolvedScenario = scenario;
+            if (resolvedEndpoint != scenario.ApiEndpoint || resolvedRequestBody != (scenario.RequestBody ?? string.Empty))
+            {
+                resolvedScenario = new TestScenario
+                {
+                    Id = scenario.Id,
+                    Name = scenario.Name,
+                    Description = scenario.Description,
+                    TestCode = scenario.TestCode,
+                    Framework = scenario.Framework,
+                    ApiType = scenario.ApiType,
+                    ApiEndpoint = resolvedEndpoint,
+                    HttpMethod = scenario.HttpMethod,
+                    RequestBody = resolvedRequestBody,
+                    Headers = scenario.Headers,
+                    CreatedAt = scenario.CreatedAt,
+                    UpdatedAt = scenario.UpdatedAt,
+                    ClassName = scenario.ClassName,
+                    MethodName = scenario.MethodName
+                };
+            }
 
-            var soapEnvelope = CreateSoapEnvelope(scenario);
+            _logger.LogInformation("Executing SOAP API test for endpoint: {Endpoint}", resolvedScenario.ApiEndpoint);
+
+            var soapEnvelope = CreateSoapEnvelope(resolvedScenario);
             var response = await SendSoapRequestAsync(scenario, soapEnvelope, cancellationToken);
             
             stopwatch.Stop();

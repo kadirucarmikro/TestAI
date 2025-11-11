@@ -1,49 +1,113 @@
 # TestAI.Application
 
-Application katmanı, uygulamanın use case'lerini ve iş kurallarını içerir. Bu katman, Domain katmanını kullanarak uygulama mantığını organize eder.
+Uygulama katmanı - İş mantığı ve use case'ler.
 
-## 🎯 Amaç
+## 🎯 Bu Katman Ne İşe Yarar?
 
-Application katmanı şunları içerir:
-- **Use Cases / Commands & Queries**: Uygulama use case'leri (CQRS pattern kullanılabilir)
-- **DTOs**: Data Transfer Objects
-- **Mappings**: Entity'lerden DTO'lara mapping'ler
-- **Validators**: İş kuralı validasyonları
-- **Application Services**: Uygulama seviyesi servisler
-- **Interfaces**: Infrastructure katmanı için sözleşmeler
-
-## 📋 Prensipler
-
-1. **Use Case Odaklı**: Her use case ayrı bir sınıf olarak tanımlanır
-2. **Domain'e Bağımlı**: Sadece Domain katmanına bağımlıdır
-3. **Infrastructure'dan Bağımsız**: Infrastructure detayları burada bulunmaz
+Bu katman, uygulamanın iş mantığını içerir. Domain katmanını kullanarak gerçek dünya senaryolarını çözer.
 
 ## 📁 Klasör Yapısı
 
 ```
 TestAI.Application/
-├── Commands/          # Command handler'lar (CQRS)
-├── Queries/           # Query handler'lar (CQRS)
-├── DTOs/              # Data Transfer Objects
-├── Mappings/          # AutoMapper profilleri
-├── Validators/        # FluentValidation validatörleri
-├── Services/          # Application servisleri
-└── Interfaces/        # Infrastructure için interface'ler
+├── UseCases/              # İş mantığı use case'leri
+│   ├── GenerateTestScenarioUseCase.cs
+│   ├── ExecuteTestUseCase.cs
+│   ├── UpdateTestScenarioUseCase.cs
+│   └── AnalyzeTestResultsUseCase.cs
+├── DTOs/                  # Veri transfer nesneleri
+│   ├── GenerateTestScenarioRequest.cs
+│   └── GenerateTestScenarioResponse.cs
+└── Services/              # Uygulama servisleri
+    └── PromptTemplates.cs
 ```
+
+## 🔑 Use Case'ler
+
+### GenerateTestScenarioUseCase
+
+AI kullanarak yeni bir test senaryosu oluşturur.
+
+**Girdi**: `GenerateTestScenarioRequest`
+- API endpoint
+- HTTP metodu
+- Framework seçimi
+- vb.
+
+**Çıktı**: `GenerateTestScenarioResponse`
+- Oluşturulan test senaryosu
+- Üretilen test kodu
+
+### ExecuteTestUseCase
+
+Bir test senaryosunu çalıştırır.
+
+**Girdi**: `TestScenario`
+**Çıktı**: `TestResult`
+- Başarı durumu
+- HTTP status code
+- Response body
+- Execution time
+
+### UpdateTestScenarioUseCase
+
+Mevcut bir test senaryosunu AI ile günceller.
+
+**Girdi**: `TestScenario` + değişiklik açıklaması
+**Çıktı**: Güncellenmiş `TestScenario`
+
+### AnalyzeTestResultsUseCase
+
+Test sonuçlarını AI ile analiz eder.
+
+**Girdi**: Test sonuçları listesi
+**Çıktı**: Analiz raporu
+
+## 📋 Prensipler
+
+1. **Use Case Odaklı**: Her iş akışı ayrı bir use case
+2. **Domain'e Bağımlı**: Sadece Domain katmanını kullanır
+3. **Infrastructure'dan Bağımsız**: Interface'ler üzerinden çalışır
 
 ## 🔗 Bağımlılıklar
 
-- **TestAI.Domain**: Domain entity'leri ve interface'leri kullanır
+- **TestAI.Domain**: Entity'ler ve interface'ler
+- **Microsoft.Extensions.Logging**: Logging için
+- **Microsoft.Extensions.DependencyInjection**: DI için
+
+## 💡 Kullanım Örneği
+
+```csharp
+// Use case'i dependency injection ile alın
+var useCase = serviceProvider.GetRequiredService<GenerateTestScenarioUseCase>();
+
+// Request oluşturun
+var request = new GenerateTestScenarioRequest
+{
+    Name = "MyTest",
+    ApiEndpoint = "https://api.example.com/users",
+    Framework = TestFramework.xUnit
+};
+
+// Use case'i çalıştırın
+var response = await useCase.ExecuteAsync(request);
+```
 
 ## 📝 Notlar
 
-- Use case'ler Domain entity'lerini kullanarak iş mantığını uygular
-- Infrastructure implementasyonları burada değil, Infrastructure katmanında olmalıdır
-- DTO'lar veri transferi için kullanılır, Domain entity'leri dış katmanlara expose edilmemelidir
+- Use case'ler Domain entity'lerini kullanır
+- Infrastructure implementasyonları burada değil, Infrastructure katmanında
+- DTO'lar veri transferi için kullanılır
+- Validation burada yapılabilir
 
-## 🔧 Önerilen Paketler
+## 🔧 Yeni Use Case Ekleme
 
-- **MediatR**: CQRS pattern implementasyonu için
-- **AutoMapper**: Entity-DTO mapping için
-- **FluentValidation**: Validasyon kuralları için
+1. `UseCases/` klasöründe yeni bir sınıf oluşturun
+2. Gerekli bağımlılıkları constructor'da alın
+3. `ExecuteAsync` metodunu implement edin
+4. `DependencyInjection.cs` dosyasına ekleyin
 
+## 📚 Daha Fazla Bilgi
+
+- [Ana README](../../README.md)
+- [Domain Katmanı](../TestAI.Domain/README.md)

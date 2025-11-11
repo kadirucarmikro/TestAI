@@ -1,92 +1,204 @@
 # TestAI.Tests
 
-TestAI projesi için unit test ve integration test projesi.
+TestAI projesi için unit test projesi.
 
-## 🎯 Amaç
+## 🎯 Bu Proje Ne İşe Yarar?
 
-Bu test projesi şunları içerir:
-- **Unit Tests**: Domain ve Application katmanları için unit testler
-- **Integration Tests**: Infrastructure ve Presentation katmanları için integration testler
-- **Test Utilities**: Test helper'ları ve mock'lar
-
-## 📋 Test Stratejisi
-
-### Unit Tests
-- Domain entity'leri ve value object'ler
-- Application use case'leri (Command/Query handler'lar)
-- Domain servisleri
-
-### Integration Tests
-- Repository implementasyonları
-- API endpoint'leri
-- Harici servis entegrasyonları
+Bu proje, TestAI'nin tüm katmanlarını test eder. Unit testler ile kod kalitesini ve doğruluğunu garanti eder.
 
 ## 📁 Klasör Yapısı
 
 ```
 TestAI.Tests/
-├── Unit/              # Unit testler
-│   ├── Domain/        # Domain testleri
-│   └── Application/   # Application testleri
-├── Integration/       # Integration testler
-│   ├── Infrastructure/# Infrastructure testleri
-│   └── Presentation/  # Presentation testleri
-└── Helpers/           # Test helper'ları ve utilities
+├── Domain/                # Domain katmanı testleri
+│   ├── Entities/         # Entity testleri
+│   └── ValueObjects/     # Value object testleri
+├── Application/          # Application katmanı testleri
+│   ├── UseCases/        # Use case testleri
+│   └── DTOs/            # DTO testleri
+└── Presentation/         # Presentation katmanı testleri
+    └── Commands/        # Command handler testleri
 ```
 
 ## 🧪 Test Çalıştırma
 
-Tüm testleri çalıştırmak için:
+### Tüm Testleri Çalıştırma
 
 ```bash
+# Proje kökünden
+cd /path/to/TestAI
+dotnet test
+
+# Test projesi dizininden
+cd tests/TestAI.Tests
 dotnet test
 ```
 
-Belirli bir test sınıfını çalıştırmak için:
+### Belirli Testleri Çalıştırma
 
 ```bash
-dotnet test --filter "FullyQualifiedName~TestClassName"
+# Belirli bir sınıfı test et
+dotnet test --filter "FullyQualifiedName~TestScenarioTests"
+
+# Belirli bir metodu test et
+dotnet test --filter "FullyQualifiedName~TestScenarioTests.TestScenario_Should_Initialize_With_Default_Values"
 ```
 
-Coverage raporu almak için:
+### Detaylı Çıktı
 
 ```bash
-dotnet test /p:CollectCoverage=true
+# Normal verbosity
+dotnet test --verbosity normal
+
+# Detaylı çıktı
+dotnet test --verbosity detailed
 ```
 
-## 📦 Önerilen Test Paketleri
+### Code Coverage
+
+```bash
+# Coverage topla
+dotnet test --collect:"XPlat Code Coverage"
+
+# Coverage raporu oluştur (reportgenerator gerekir)
+dotnet tool install -g dotnet-reportgenerator-globaltool
+reportgenerator -reports:"**/coverage.cobertura.xml" -targetdir:"coverage" -reporttypes:Html
+```
+
+## 📦 Kullanılan Test Kütüphaneleri
 
 - **xUnit**: Test framework
 - **Moq**: Mocking framework
-- **FluentAssertions**: Assertion library
-- **AutoFixture**: Test data generation
-- **coverlet.collector**: Code coverage
+- **FluentAssertions**: Okunabilir assertion'lar
 
 ## 📝 Test Yazım Prensipleri
 
-1. **AAA Pattern**: Arrange, Act, Assert
-2. **Test İsimlendirme**: `MethodName_Scenario_ExpectedResult` formatı
-3. **Tek Sorumluluk**: Her test tek bir şeyi test etmeli
-4. **Bağımsızlık**: Testler birbirinden bağımsız olmalı
-5. **Hızlı**: Testler hızlı çalışmalı
+### AAA Pattern
 
-## 🔧 Örnek Test Yapısı
+Her test üç bölümden oluşur:
 
 ```csharp
-public class EntityTests
+[Fact]
+public void MethodName_Scenario_ExpectedResult()
+{
+    // Arrange - Hazırlık
+    var entity = new TestScenario();
+    
+    // Act - Eylem
+    var result = entity.DoSomething();
+    
+    // Assert - Doğrulama
+    result.Should().NotBeNull();
+}
+```
+
+### Test İsimlendirme
+
+Format: `MethodName_Scenario_ExpectedResult`
+
+Örnekler:
+- `TestScenario_Should_Initialize_With_Default_Values`
+- `ExecuteAsync_Should_Return_Success_When_Endpoint_Is_Valid`
+- `GenerateTestCode_Should_Throw_Exception_When_ApiKey_Is_Invalid`
+
+## 💡 Örnek Test
+
+```csharp
+using FluentAssertions;
+using Xunit;
+
+namespace TestAI.Tests.Domain.Entities;
+
+public class TestScenarioTests
 {
     [Fact]
-    public void CreateEntity_WithValidData_ShouldSucceed()
+    public void TestScenario_Should_Initialize_With_Default_Values()
     {
-        // Arrange
-        var entity = new Entity();
-        
-        // Act
-        var result = entity.DoSomething();
-        
+        // Arrange & Act
+        var scenario = new TestScenario();
+
         // Assert
-        result.Should().NotBeNull();
+        scenario.Id.Should().Be(Guid.Empty);
+        scenario.Name.Should().BeEmpty();
+        scenario.ApiEndpoint.Should().BeEmpty();
     }
 }
 ```
 
+## 🔧 Mock Kullanımı
+
+```csharp
+using Moq;
+
+public class UseCaseTests
+{
+    [Fact]
+    public async Task ExecuteAsync_Should_Call_Service()
+    {
+        // Arrange
+        var mockService = new Mock<IAIService>();
+        mockService
+            .Setup(s => s.GenerateTestCodeAsync(It.IsAny<string>()))
+            .ReturnsAsync("test code");
+        
+        var useCase = new GenerateTestScenarioUseCase(mockService.Object);
+
+        // Act
+        var result = await useCase.ExecuteAsync(request);
+
+        // Assert
+        mockService.Verify(s => s.GenerateTestCodeAsync(It.IsAny<string>()), Times.Once);
+    }
+}
+```
+
+## 📊 Test Kapsamı
+
+### Domain Katmanı
+- ✅ Entity'ler
+- ✅ Value Objects
+- ✅ Enum'lar
+
+### Application Katmanı
+- ✅ Use Case'ler
+- ✅ DTO'lar
+
+### Presentation Katmanı
+- ✅ Command Handler'lar (kısmi)
+
+## 🎯 Test Hedefleri
+
+- **Code Coverage**: %80+ hedeflenir
+- **Unit Test**: Her public metod için test
+- **Edge Cases**: Sınır durumları test edilir
+- **Error Handling**: Hata durumları test edilir
+
+## 🐛 Sorun Giderme
+
+### Test Çalışmıyor
+
+```bash
+# Projeyi temizle
+dotnet clean
+
+# Paketleri restore et
+dotnet restore
+
+# Tekrar test et
+dotnet test
+```
+
+### Mock Hatası
+
+Mock setup'larını kontrol edin. `It.IsAny<T>()` kullanarak esnek mock'lar oluşturun.
+
+### FluentAssertions Hatası
+
+`Should()` metodunu kullanmadan önce `using FluentAssertions;` eklediğinizden emin olun.
+
+## 📚 Daha Fazla Bilgi
+
+- [Ana README](../../README.md)
+- [xUnit Dokümantasyonu](https://xunit.net/)
+- [Moq Dokümantasyonu](https://github.com/moq/moq4)
+- [FluentAssertions Dokümantasyonu](https://fluentassertions.com/)

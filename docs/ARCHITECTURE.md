@@ -8,6 +8,68 @@ Bu proje, **Clean Architecture** (Temiz Mimari) prensiplerine göre tasarlanmı�
 
 ## 📊 Katman Diyagramı
 
+### Katman Yapısı
+
+```mermaid
+graph TB
+    subgraph Presentation["🎨 Presentation Layer"]
+        CLI[CLI Commands]
+        Router[Command Router]
+    end
+    
+    subgraph Application["💼 Application Layer"]
+        UC1[Generate UseCase]
+        UC2[Execute UseCase]
+        UC3[Update UseCase]
+        UC4[Analyze UseCase]
+    end
+    
+    subgraph Domain["🏛️ Domain Layer"]
+        E1[TestScenario]
+        E2[TestResult]
+        E3[TestSuite]
+        I1[IAIService]
+        I2[ITestExecutor]
+    end
+    
+    subgraph Infrastructure["🔧 Infrastructure Layer"]
+        AI[GroqAIService]
+        REST[RestApiExecutor]
+        SOAP[SoapApiExecutor]
+        REPO[Repositories]
+    end
+    
+    CLI --> Router
+    Router --> UC1
+    Router --> UC2
+    Router --> UC3
+    Router --> UC4
+    
+    UC1 --> I1
+    UC2 --> I2
+    UC3 --> I1
+    UC4 --> I1
+    
+    UC1 --> E1
+    UC2 --> E1
+    UC2 --> E2
+    
+    I1 --> AI
+    I2 --> REST
+    I2 --> SOAP
+    
+    REPO --> E1
+    REPO --> E2
+    REPO --> E3
+    
+    style Presentation fill:#e1f5ff
+    style Application fill:#f3e5f5
+    style Domain fill:#e8f5e9
+    style Infrastructure fill:#fff4e1
+```
+
+### Metin Tabanlı Katman Yapısı
+
 ```
 ┌─────────────────────────────────────┐
 │      Presentation Layer             │
@@ -39,6 +101,24 @@ Bağımlılıklar **sadece içeriye doğru** akar:
 - Infrastructure → Domain
 
 **Önemli**: Domain katmanı hiçbir katmana bağımlı değildir!
+
+### Bağımlılık Akış Diyagramı
+
+```mermaid
+graph LR
+    P[Presentation] -->|Kullanır| A[Application]
+    A -->|Kullanır| D[Domain]
+    I[Infrastructure] -->|Implement eder| A
+    I -->|Kullanır| D
+    
+    style D fill:#e8f5e9,stroke:#4caf50,stroke-width:3px
+    style A fill:#f3e5f5
+    style P fill:#e1f5ff
+    style I fill:#fff4e1
+    
+    note1[Domain hiçbir katmana<br/>bağımlı değildir!]
+    D -.->|Bağımsız| note1
+```
 
 ## 📦 Katman Detayları
 
@@ -134,6 +214,75 @@ Bağımlılıklar **sadece içeriye doğru** akar:
 - Yeni veri kaynakları Infrastructure'a eklenebilir
 - Yeni presentation katmanları (Web, Mobile) eklenebilir
 
+## ⚡ Performans Özellikleri
+
+### Paralel Execution
+
+Test senaryoları paralel olarak çalıştırılabilir:
+
+- **run-all --parallel**: Tüm senaryoları paralel çalıştırır
+- **run-batch --parallel**: Belirli senaryoları paralel çalıştırır
+- **suite run --parallel**: Suite içindeki senaryoları paralel çalıştırır
+
+**Paralel vs Sıralı Çalıştırma:**
+
+```mermaid
+gantt
+    title Test Çalıştırma Karşılaştırması (5 Senaryo)
+    dateFormat X
+    axisFormat %Ls
+    
+    section Sıralı
+    Senaryo 1 (500ms)    :0, 500
+    Senaryo 2 (500ms)    :500, 500
+    Senaryo 3 (500ms)    :1000, 500
+    Senaryo 4 (500ms)    :1500, 500
+    Senaryo 5 (500ms)    :2000, 500
+    
+    section Paralel
+    Senaryo 1 (500ms)    :0, 500
+    Senaryo 2 (500ms)    :0, 500
+    Senaryo 3 (500ms)    :0, 500
+    Senaryo 4 (500ms)    :0, 500
+    Senaryo 5 (500ms)    :0, 500
+```
+
+**Avantajlar:**
+- Önemli ölçüde zaman tasarrufu (özellikle çok sayıda test için)
+- CPU kaynaklarını daha verimli kullanır
+- Testler birbirinden bağımsızsa güvenle kullanılabilir
+
+**Paralel Çalıştırma Akışı:**
+
+```mermaid
+flowchart TD
+    A[run-all --parallel] --> B[Senaryoları Al]
+    B --> C[Task Listesi Oluştur]
+    C --> D[Paralel Çalıştır]
+    
+    D --> E1[Task 1: Senaryo 1]
+    D --> E2[Task 2: Senaryo 2]
+    D --> E3[Task 3: Senaryo 3]
+    D --> E4[Task N: Senaryo N]
+    
+    E1 --> F1[HTTP Request]
+    E2 --> F2[HTTP Request]
+    E3 --> F3[HTTP Request]
+    E4 --> F4[HTTP Request]
+    
+    F1 --> G[Task.WhenAll]
+    F2 --> G
+    F3 --> G
+    F4 --> G
+    
+    G --> H[Sonuçları Topla]
+    H --> I[Özet Rapor]
+    
+    style D fill:#e8f5e9
+    style G fill:#fff4e1
+    style I fill:#e1f5ff
+```
+
 ## 🔄 Gelecek Geliştirmeler
 
 - [ ] MediatR entegrasyonu (CQRS için)
@@ -143,6 +292,10 @@ Bağımlılıklar **sadece içeriye doğru** akar:
 - [ ] Swagger/OpenAPI dokümantasyonu
 - [ ] Logging ve monitoring
 - [ ] Caching stratejisi
+- [x] Paralel execution desteği (✅ Tamamlandı)
+- [x] Test suite/grupları (✅ Tamamlandı)
+- [x] Senaryo versiyonlama (✅ Tamamlandı)
+- [x] Coverage raporları (✅ Tamamlandı)
 
 ## 📚 Referanslar
 
